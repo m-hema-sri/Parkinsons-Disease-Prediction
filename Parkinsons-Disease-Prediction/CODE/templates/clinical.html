@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Modern Aesthetic Consistent with Dashboard */
+    body {
+        background: linear-gradient(135deg, #1a1c2c 0%, #2c3e50 100%);
+        min-height: 100vh;
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        color: white;
+    }
+
+    /* Background Particle Canvas */
+    #bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+    }
+
+    .analysis-container {
+        position: relative;
+        z-index: 1;
+        padding: 40px 0;
+        animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Glassmorphic Card */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 25px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        padding: 30px;
+        height: 100%;
+    }
+
+    .header-section h2 {
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff 0%, #cbd5e0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    /* Prediction Result Styling */
+    .result-box {
+        border-radius: 20px;
+        padding: 25px;
+        margin-bottom: 30px;
+        border-left: 8px solid;
+        animation: slideDown 0.5s ease-out;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .risk-High { border-color: #ff4d4d; background: rgba(255, 77, 77, 0.1); }
+    .risk-Medium { border-color: #ffc107; background: rgba(255, 193, 7, 0.1); }
+    .risk-Low { border-color: #2ecc71; background: rgba(46, 204, 113, 0.1); }
+
+    .suggestion-item {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        padding: 10px 15px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 0.9rem;
+    }
+
+    /* Form Styling */
+    .form-label {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #cbd5e0;
+        margin-bottom: 5px;
+    }
+
+    .form-control {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        color: white !important;
+        padding: 10px 15px;
+        transition: all 0.3s;
+    }
+
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: #667eea;
+        box-shadow: 0 0 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .scroll-area {
+        max-height: 55vh;
+        overflow-y: auto;
+        padding-right: 15px;
+        margin-bottom: 20px;
+    }
+
+    .scroll-area::-webkit-scrollbar { width: 6px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: #667eea; border-radius: 10px; }
+
+    .btn-predict {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 12px 35px;
+        border-radius: 50px;
+        font-weight: 600;
+        color: white;
+        transition: 0.3s;
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-predict:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(102, 126, 234, 0.5); }
+    .btn-back { color: #cbd5e0; text-decoration: none; font-size: 0.9rem; transition: 0.3s; }
+    .btn-back:hover { color: white; }
+    .info-tag { background: rgba(102, 126, 234, 0.1); border: 1px solid rgba(102, 126, 234, 0.3); padding: 15px; border-radius: 15px; margin-bottom: 15px; }
+</style>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="container analysis-container">
+    <div class="row header-section mb-4">
+        <div class="col-12">
+            <h2>Clinical Diagnostic Engine</h2>
+            <p class="text-muted">Streamlined 11-Factor Risk Assessment based on Bio-metric Voice & Motor Data.</p>
+        </div>
+    </div>
+
+    <!-- Results Section (Visible only after Prediction) -->
+    {% if severity %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="glass-card result-box risk-{{ severity }}">
+                <div class="row">
+                    <!-- Reasons Block -->
+                    <div class="col-md-5 border-end border-white border-opacity-10">
+                        <h6 class="text-uppercase tracking-wider opacity-75 mb-1">Diagnostic Severity Result</h6>
+                        <h2 class="fw-bold mb-3" style="color: {% if severity == 'High' %}#ff4d4d{% elif severity == 'Medium' %}#ffc107{% else %}#2ecc71{% endif %};">
+                            {{ severity }} Risk
+                        </h2>
+                        <h6 class="text-uppercase tracking-wider opacity-75 mt-3 mb-2">Key Diagnostic Reasons (5 Points)</h6>
+                        <ul class="ps-3 small mb-0 opacity-85">
+                            {% for reason in reasons %}
+                                <li class="mb-2">{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <!-- Suggestions Block -->
+                    <div class="col-md-7 ps-md-4 mt-3 mt-md-0">
+                        <h6 class="text-uppercase tracking-wider opacity-75 mb-3">Actionable Suggestions (Top 5 Points)</h6>
+                        <div class="row">
+                            {% for sugg in suggestions %}
+                            <div class="col-12">
+                                <div class="suggestion-item">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-info flex-shrink-0 mt-1">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                    <span>{{ sugg }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Main Form Column (Reduced to 11 Essential Features) -->
+        <div class="col-lg-8 mb-4">
+            <div class="glass-card">
+                <form method="POST">
+                    <div class="scroll-area">
+                        <div class="row">
+                            
+                            <!-- 1. Age -->
+                            <div class="col-md-6 mb-3">
+                                <label for="age" class="form-label">Age</label>
+                                <input type="number" step="any" class="form-control" id="age" name="age" required placeholder="e.g. 65">
+                            </div>
+
+                            <!-- 2. Gender -->
+                            <div class="col-md-6 mb-3">
+                                <label for="gender" class="form-label">Gender (0 = Female, 1 = Male)</label>
+                                <input type="number" step="1" min="0" max="1" class="form-control" id="gender" name="gender" required placeholder="0 or 1">
+                            </div>
+
+                            <!-- 3. Motor UPDRS Score -->
+                            <div class="col-md-6 mb-3">
+                                <label for="motor_updrs_score" class="form-label">Motor UPDRS Score</label>
+                                <input type="number" step="any" class="form-control" id="motor_updrs_score" name="motor_updrs_score" required placeholder="e.g. 15.5">
+                            </div>
+
+                            <!-- 4. Total UPDRS Score -->
+                            <div class="col-md-6 mb-3">
+                                <label for="total_updrs_score" class="form-label">Total UPDRS Score</label>
+                                <input type="number" step="any" class="form-control" id="total_updrs_score" name="total_updrs_score" required placeholder="e.g. 25.0">
+                            </div>
+
+                            <!-- 5. Fundamental Frequency -->
+                            <div class="col-md-6 mb-3">
+                                <label for="fundamental_freq_hz" class="form-label">Fundamental Frequency (Hz)</label>
+                                <input type="number" step="any" class="form-control" id="fundamental_freq_hz" name="fundamental_freq_hz" required placeholder="e.g. 120.5">
+                            </div>
+
+                            <!-- 6. Jitter Percentage -->
+                            <div class="col-md-6 mb-3">
+                                <label for="jitter_percent" class="form-label">Jitter Percentage (%)</label>
+                                <input type="number" step="any" class="form-control" id="jitter_percent" name="jitter_percent" required placeholder="e.g. 0.005">
+                            </div>
+
+                            <!-- 7. Shimmer -->
+                            <div class="col-md-6 mb-3">
+                                <label for="shimmer" class="form-label">Shimmer</label>
+                                <input type="number" step="any" class="form-control" id="shimmer" name="shimmer" required placeholder="e.g. 0.03">
+                            </div>
+
+                            <!-- 8. HNR -->
+                            <div class="col-md-6 mb-3">
+                                <label for="hnr" class="form-label">Harmonics-to-Noise Ratio (HNR)</label>
+                                <input type="number" step="any" class="form-control" id="hnr" name="hnr" required placeholder="e.g. 21.5">
+                            </div>
+
+                            <!-- 9. NHR -->
+                            <div class="col-md-6 mb-3">
+                                <label for="nhr" class="form-label">Noise-to-Harmonics Ratio (NHR)</label>
+                                <input type="number" step="any" class="form-control" id="nhr" name="nhr" required placeholder="e.g. 0.02">
+                            </div>
+
+                            <!-- 10. PPE -->
+                            <div class="col-md-6 mb-3">
+                                <label for="ppe" class="form-label">Pitch Period Entropy (PPE)</label>
+                                <input type="number" step="any" class="form-control" id="ppe" name="ppe" required placeholder="e.g. 0.23">
+                            </div>
+
+                            <!-- 11. RPDE -->
+                            <div class="col-md-6 mb-3">
+                                <label for="rpde" class="form-label">Recurrence Period Density Entropy (RPDE)</label>
+                                <input type="number" step="any" class="form-control" id="rpde" name="rpde" required placeholder="e.g. 0.45">
+                            </div>
+
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex align-items-center justify-content-between mt-4">
+                        <a href="{{ url_for('dashboard') }}" class="btn-back">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1">
+                                <path d="M19 12H5M12 19l-7-7 7-7"/>
+                            </svg> Return
+                        </a>
+                        <button type="submit" class="btn btn-predict px-5">Analyze Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Info Sidebar -->
+        <div class="col-lg-4">
+            <div class="glass-card">
+                <h5 class="fw-bold mb-4">Streamlined Input Guide</h5>
+                <div class="info-tag">
+                    <h6 class="text-primary mb-2">Targeted 11 Metrics</h6>
+                    <small class="opacity-75">We now request only the 11 most significant vocal and clinical features for faster evaluation.</small>
+                </div>
+                <div class="info-tag">
+                    <h6 class="text-primary mb-2">UPDRS Scale</h6>
+                    <small class="opacity-75">Unified Parkinson's Disease Rating Scale tracks functional and motor degradation levels.</small>
+                </div>
+                <div class="mt-4 p-3 bg-dark bg-opacity-25 rounded-3">
+                    <p class="small mb-0 opacity-75">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1">
+                            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                        </svg>
+                        Output classifies severity into Low, Medium, or High categories accompanied by 5 custom recommendations.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Particle System (Neural Network Effect)
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = Math.random() * 2 + 0.5;
+            this.speedX = Math.random() * 0.4 - 0.2;
+            this.speedY = Math.random() * 0.4 - 0.2;
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.x > canvas.width) this.x = 0;
+            if (this.x < 0) this.x = canvas.width;
+            if (this.y > canvas.height) this.y = 0;
+            if (this.y < 0) this.y = canvas.height;
+        }
+        draw() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function createParticles() {
+        particles = [];
+        for (let i = 0; i < 70; i++) particles.push(new Particle());
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].update();
+            particles[i].draw();
+            for (let j = i; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < 150) {
+                    ctx.strokeStyle = `rgba(102, 126, 234, ${0.1 - distance/1500})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    createParticles();
+    animate();
+</script>
+{% endblock %}

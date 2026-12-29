@@ -1,0 +1,38 @@
+1. High Severity Test Values
+Age: 72
+Gender: 1 (Male)
+Motor UPDRS Score: 38.5
+Total UPDRS Score: 52.0
+Fundamental Frequency (Hz): 95.2
+Jitter Percentage (%): 0.018
+Shimmer: 0.085
+HNR: 11.2
+NHR: 0.085
+PPE: 0.48
+RPDE: 0.72
+
+2. Medium Severity 
+Age: 60
+Gender: 0 (Female)
+Motor UPDRS Score: 16.0
+Total UPDRS Score: 22.5
+Fundamental Frequency (Hz): 145.0
+Jitter Percentage (%): 0.008
+Shimmer: 0.04
+HNR: 19.8
+NHR: 0.035
+PPE: 0.28
+RPDE: 0.52
+
+3. Low Severity 
+Age: 45
+Gender: 1 (Male)
+Motor UPDRS Score: 3.0
+Total UPDRS Score: 5.0
+Fundamental Frequency (Hz): 180.4
+Jitter Percentage (%): 0.002
+Shimmer: 0.015
+HNR: 26.4
+NHR: 0.012
+PPE: 0.12
+RPDE: 0.35

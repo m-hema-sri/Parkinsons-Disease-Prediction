@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Modern, deep aesthetic */
+    body {
+        background: linear-gradient(135deg, #1a1c2c 0%, #2c3e50 100%);
+        min-height: 100vh;
+        margin: 0;
+        overflow-x: hidden;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* Canvas background styling */
+    #bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+    }
+    
+    .main-container {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 30px;
+        padding: 60px 40px;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        margin-top: 50px;
+        animation: fadeInUp 1s ease-out;
+        color: white;
+    }
+    
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(40px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    h1 {
+        background: linear-gradient(135deg, #fff 0%, #cbd5e0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800;
+        font-size: 3rem;
+        letter-spacing: -1px;
+    }
+    
+    .lead {
+        color: #d1d5db;
+        font-size: 1.25rem;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+    
+    /* Centered Feature Card */
+    .feature-card {
+        border: none;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.95);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        max-width: 400px;
+        margin: 40px auto;
+        color: #1a1c2c;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-15px);
+        box-shadow: 0 25px 50px rgba(102, 126, 234, 0.4);
+    }
+    
+    .feature-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 30px;
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    /* Buttons */
+    .btn-glow {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        padding: 15px 45px;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.3s;
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-glow:hover {
+        transform: scale(1.05);
+        box-shadow: 0 15px 30px rgba(102, 126, 234, 0.6);
+        color: white;
+    }
+
+    .btn-outline-white {
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        padding: 13px 45px;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-outline-white:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: white;
+        color: white;
+    }
+    
+    .action-buttons {
+        margin-top: 50px;
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+        h1 { font-size: 2.2rem; }
+        .action-buttons { flex-direction: column; align-items: center; }
+        .btn-glow, .btn-outline-white { width: 100%; max-width: 300px; }
+    }
+</style>
+
+<!-- Particle Background -->
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
+            <div class="main-container text-center">
+                <h1 class="mb-4">Parkinson's Prediction AI</h1>
+                <p class="lead mb-5">Harnessing advanced machine learning to provide early detection through clinical voice and biometric data analysis.</p>
+                
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div class="card feature-card">
+                            <div class="card-body p-5">
+                                <div class="feature-icon">
+                                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                                        <path d="M12 22V8"/><path d="M12 8L2 7"/><path d="M12 8l10-1"/>
+                                    </svg>
+                                </div>
+                                <h4 class="fw-bold mb-3">Clinical Intelligence</h4>
+                                <p class="text-muted">High-precision analysis of patient clinical parameters using state-of-the-art neural networks.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    {% if session.user_id %}
+                        <a href="{{ url_for('dashboard') }}" class="btn-glow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-2">
+                                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                                <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                            </svg>
+                            Go to Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn-glow">
+                            Login to Portal
+                        </a>
+                        <a href="{{ url_for('register') }}" class="btn-outline-white">
+                            Create Account
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Neural Network Particle Background
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = Math.random() * 2 + 1;
+            this.speedX = Math.random() * 0.8 - 0.4;
+            this.speedY = Math.random() * 0.8 - 0.4;
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.x > canvas.width) this.x = 0;
+            if (this.x < 0) this.x = canvas.width;
+            if (this.y > canvas.height) this.y = 0;
+            if (this.y < 0) this.y = canvas.height;
+        }
+        draw() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function createParticles() {
+        particles = [];
+        for (let i = 0; i < 90; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].update();
+            particles[i].draw();
+            
+            for (let j = i; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < 150) {
+                    ctx.strokeStyle = `rgba(102, 126, 234, ${0.15 - distance/1000})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    createParticles();
+    animate();
+</script>
+{% endblock %}

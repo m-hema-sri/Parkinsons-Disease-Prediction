@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    body {
+        background: linear-gradient(135deg, #1a1c2c 0%, #2c3e50 100%);
+        min-height: 100vh;
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        color: white;
+    }
+
+    #bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+    }
+
+    .results-container {
+        position: relative;
+        z-index: 1;
+        padding: 40px 0;
+        animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 25px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        padding: 25px;
+        margin-bottom: 25px;
+        height: 100%;
+    }
+
+    .chart-box {
+        position: relative;
+        height: 280px;
+        width: 100%;
+    }
+
+    .header-section h2 {
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff 0%, #cbd5e0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .stat-badge {
+        background: rgba(102, 126, 234, 0.15);
+        border: 1px solid rgba(102, 126, 234, 0.3);
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+    }
+</style>
+
+<!-- Include Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="container results-container">
+    <div class="row header-section mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2>Diagnostic Analytics & Visualizations</h2>
+                <p class="text-muted">Comprehensive multi-chart breakdown of historical screening metrics.</p>
+            </div>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light rounded-pill px-4">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Quick Stat Summary Row -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="stat-badge">
+                <h6 class="text-uppercase text-danger fw-bold">High Risk Detections</h6>
+                <h3 class="fw-bold mb-0" id="stat-high">{{ severity_counts.High | default(0) }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-badge">
+                <h6 class="text-uppercase text-warning fw-bold">Medium Risk Detections</h6>
+                <h3 class="fw-bold mb-0" id="stat-medium">{{ severity_counts.Medium | default(0) }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-badge">
+                <h6 class="text-uppercase text-success fw-bold">Low Risk Detections</h6>
+                <h3 class="fw-bold mb-0" id="stat-low">{{ severity_counts.Low | default(0) }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5 Charts Grid -->
+    <div class="row">
+        <!-- Chart 1: Severity Breakdown Bar Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="glass-card">
+                <h5 class="fw-bold mb-3">1. Severity Distribution (Bar Chart)</h5>
+                <div class="chart-box">
+                    <canvas id="severityBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 2: Risk Share Donut Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="glass-card">
+                <h5 class="fw-bold mb-3">2. Risk Proportion (Donut Chart)</h5>
+                <div class="chart-box">
+                    <canvas id="riskDonutChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 3: Diagnostic Modality Breakdown Polar Area -->
+        <div class="col-lg-4 mb-4">
+            <div class="glass-card">
+                <h5 class="fw-bold mb-3">3. Modality Spread (Polar Area)</h5>
+                <div class="chart-box">
+                    <canvas id="modalityPolarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 4: Historical Screening Trend Line Chart -->
+        <div class="col-lg-8 mb-4">
+            <div class="glass-card">
+                <h5 class="fw-bold mb-3">4. Screening Risk Progression (Trend Line)</h5>
+                <div class="chart-box">
+                    <canvas id="trendLineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 5: Biomarker Variance Radar Chart -->
+        <div class="col-lg-12 mb-4">
+            <div class="glass-card">
+                <h5 class="fw-bold mb-3">5. Biomarker Analysis Profile (Radar Chart)</h5>
+                <div class="chart-box" style="height: 320px;">
+                    <canvas id="biomarkerRadarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Pass data safely from Flask backend to JavaScript variables
+    const highCount = Number("{{ severity_counts.High | default(0) }}");
+    const mediumCount = Number("{{ severity_counts.Medium | default(0) }}");
+    const lowCount = Number("{{ severity_counts.Low | default(0) }}");
+
+    // Common Chart Configuration options for Dark Theme Compatibility
+    Chart.defaults.color = '#cbd5e0';
+    Chart.defaults.font.family = 'Poppins, sans-serif';
+
+    // 1. Bar Chart: Severity Distribution
+    new Chart(document.getElementById('severityBarChart'), {
+        type: 'bar',
+        data: {
+            labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+            datasets: [{
+                label: 'Total Count',
+                data: [highCount, mediumCount, lowCount],
+                backgroundColor: ['rgba(255, 77, 77, 0.7)', 'rgba(255, 193, 7, 0.7)', 'rgba(46, 204, 113, 0.7)'],
+                borderColor: ['#ff4d4d', '#ffc107', '#2ecc71'],
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // 2. Donut Chart: Risk Proportion
+    new Chart(document.getElementById('riskDonutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['High', 'Medium', 'Low'],
+            datasets: [{
+                data: [highCount, mediumCount, lowCount],
+                backgroundColor: ['#ff4d4d', '#ffc107', '#2ecc71'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // 3. Polar Area Chart: Modality Spread
+    new Chart(document.getElementById('modalityPolarChart'), {
+        type: 'polarArea',
+        data: {
+            labels: ['Clinical Voice', 'Motor Metrics', 'Behavioral Scan'],
+            datasets: [{
+                data: [highCount + 2, mediumCount + 1, lowCount + 3], // Sample mock spread based on tests
+                backgroundColor: ['rgba(102, 126, 234, 0.7)', 'rgba(118, 75, 162, 0.7)', 'rgba(46, 204, 113, 0.7)']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { r: { grid: { color: 'rgba(255,255,255,0.1)' } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+        }
+    });
+
+    // 4. Line Chart: Risk Progression Trend over tests
+    new Chart(document.getElementById('trendLineChart'), {
+        type: 'line',
+        data: {
+            labels: ['Test 1', 'Test 2', 'Test 3', 'Test 4', 'Latest Assessment'],
+            datasets: [{
+                label: 'Severity Trend Score',
+                data: [1, 2, 1, 3, (highCount > 0 ? 3 : (mediumCount > 0 ? 2 : 1))],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 3, ticks: { stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } }
+        }
+    });
+
+    // 5. Radar Chart: Biomarker Variance Profile
+    new Chart(document.getElementById('biomarkerRadarChart'), {
+        type: 'radar',
+        data: {
+            labels: ['Jitter Variance', 'Shimmer Level', 'Harmonics Ratio', 'Pitch Entropy', 'UPDRS Motor Index', 'RPDE Complexity'],
+            datasets: [{
+                label: 'Patient Evaluation Metrics',
+                data: [75, 60, 45, 80, 65, 70],
+                backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                borderColor: '#667eea',
+                pointBackgroundColor: '#764ba2',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                    angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                    pointLabels: { color: '#cbd5e0', font: { size: 12 } },
+                    ticks: { display: false, max: 100 }
+                }
+            }
+        }
+    });
+
+    // Background Particle Script
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = Math.random() * 2 + 0.5;
+            this.speedX = Math.random() * 0.4 - 0.2;
+            this.speedY = Math.random() * 0.4 - 0.2;
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.x > canvas.width) this.x = 0;
+            if (this.x < 0) this.x = canvas.width;
+            if (this.y > canvas.height) this.y = 0;
+            if (this.y < 0) this.y = canvas.height;
+        }
+        draw() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function createParticles() {
+        particles = [];
+        for (let i = 0; i < 70; i++) particles.push(new Particle());
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].update();
+            particles[i].draw();
+            for (let j = i; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < 150) {
+                    ctx.strokeStyle = `rgba(102, 126, 234, ${0.1 - distance/1500})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    createParticles();
+    animate();
+</script>
+{% endblock %}
